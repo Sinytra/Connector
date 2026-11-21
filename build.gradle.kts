@@ -167,10 +167,7 @@ val fullJar = tasks.register("fullHar", ShadowJar::class) {
     archiveClassifier.set("full")
 
     doLast {
-        val githubOutput = System.getenv("GITHUB_OUTPUT")
-        if (githubOutput != null) {
-            File(githubOutput).appendText("PRIMARY_ARTIFACT=${archiveFile.get().asFile.absolutePath}")
-        }
+        writeGitHubOutput("PRIMARY_ARTIFACT", archiveFile.get().asFile.absolutePath)
     }
 }
 
@@ -203,6 +200,31 @@ tasks {
 
 val versionPattern = "(?<ver>[\\d.]+)-?(?<channel>beta)?\\.?(?<mod>\\d+)?\\+?(?<game>[\\d.]+)?(?:\\+(?<dev>dev)?-?(?<hash>.+)?)?".toRegex()
 
+val writeReleaseTag = tasks.register("writeReleaseTag") {
+    group = "publishing"
+
+    val tag = publishMods.version
+    doLast {
+        check(PUBLISH_RELEASE_TYPE.isPresent) { "PUBLISH_RELEASE_TYPE must be set to determine the release tag" }
+
+        val value = tag.get()
+        writeGitHubOutput("tag", value)
+        logger.lifecycle("Release tag: $value")
+    }
+}
+
+val writeProbeTarget = tasks.register("writeProbeTarget") {
+    group = "verification"
+
+    val gameVersion = versionMc
+    val neoForgeVersion = libs.versions.neoforge.get()
+    doLast {
+        writeGitHubOutput("game_version", gameVersion)
+        writeGitHubOutput("neoforge_version", neoForgeVersion)
+        logger.lifecycle("Minecraft $gameVersion, NeoForge $neoForgeVersion")
+    }
+}
+
 publishMods {
     file.set(fullJar.flatMap { it.archiveFile })
     changelog.set(providers.environmentVariable("CHANGELOG").orElse("# $version"))
@@ -231,7 +253,7 @@ publishMods {
         requires {
             slug = forgifiedFabricApiCurseForge
         }
-        requires { 
+        requires {
             slug = launchpadCurseForge
         }
         optional {
@@ -245,7 +267,7 @@ publishMods {
         requires {
             id = forgifiedFabricApiModrinth
         }
-        requires { 
+        requires {
             id = launchpadModrinth
         }
         optional {
@@ -307,5 +329,12 @@ fun localJarJar(configName: String, mavenCoords: String, version: String, artifa
     }
     dependencies {
         jarJar(project(":")) { capabilities { requireCapability(mavenCoords) } }
+    }
+}
+
+fun writeGitHubOutput(key: String, value: String) {
+    val outputFile = providers.environmentVariable("GITHUB_OUTPUT")
+    outputFile.orNull?.let {
+        File(it).appendText("$key=$value\n")
     }
 }

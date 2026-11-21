@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       changelog: ${{ steps.changelog.outputs.changelog }}
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -48,6 +49,12 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew clean build --stacktrace
+
+      - name: Determine release tag
+        id: tag
+        run: ./gradlew writeReleaseTag --stacktrace
+        env:
+          PUBLISH_RELEASE_TYPE: ${{ inputs.release_type }}
 
   publish:
     strategy:
@@ -105,3 +112,14 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
           CHANGELOG: ${{ needs.build.outputs.changelog }}
+
+  probe:
+    name: Compatibility tests
+    needs: [ build, publish ]
+    uses: ./.github/workflows/probe.yml
+    permissions:
+      contents: write
+      packages: read
+    with:
+      tag: ${{ needs.build.outputs.tag }}
+    secrets: inherit

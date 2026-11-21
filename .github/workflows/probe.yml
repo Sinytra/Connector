@@ -1,20 +1,49 @@
 name: Compatibility tests
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+        description: Release tag to test
+      test_count:
+        type: number
+        default: 1000
+        description: Number of mods to test
+      refresh:
+        type: boolean
+        default: true
+        description: Refresh candidates and update cached mods to their latest versions
+
   workflow_dispatch:
     inputs:
+      tag:
+        type: string
+        required: true
+        description: Release tag to test
       test_count:
         type: number
         default: 1000
         description: Number of mods to test
         required: true
-      tag:
-        type: string
-        description: Target release tag
+      refresh:
+        type: boolean
+        default: true
+        description: Refresh candidates and update cached mods to their latest versions
+
+concurrency:
+  group: probe-${{ github.ref_name }}
+  cancel-in-progress: false
 
 env:
-  TEST_COUNT: ${{ inputs.test_count }}
   GATHERER_IMG: ghcr.io/sinytra/probe/gatherer:latest
+  CACHE_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  CACHE_BUCKET: ${{ secrets.R2_BUCKET }}
+  CACHE_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  CACHE_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  CACHE_RETAIN: ${{ vars.PROBE_CACHE_RETAIN || '3' }}
+  CACHE_COMPRESSION_LEVEL: ${{ vars.CACHE_COMPRESSION_LEVEL || '15' }}
 
 jobs:
   run_tests:
@@ -38,29 +67,26 @@ jobs:
       packages: read
 
     steps:
-      - name: Setup env
-        run: mkdir probe
-
-      - name: Restore cached test data
-        uses: tespkg/actions-cache/restore@v1
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          accessKey: ${{ secrets.S3_ACCESS_KEY }}
-          secretKey: ${{ secrets.S3_SECRET_KEY }}
-          bucket: ${{ secrets.S3_BUCKET_NAME }}
-          use-fallback: false
-          key: ${{ runner.os }}-cache
-          path: |
-            probe/.setup
-            probe/mods
-            probe/candidates.json
-            probe/dump.rdb
+          ref: refs/tags/${{ inputs.tag }}
 
-      - name: Restore redis data
-        if: ${{ hashFiles('probe/dump.rdb') != '' }}
-        run: |
-          docker stop probe_redis
-          docker cp probe/dump.rdb probe_redis:/data/dump.rdb
-          docker start probe_redis
+      - uses: actions/setup-java@1bcf9fb12cf4aa7d266a90ae39939e61372fe520 # v5.4.0
+        with:
+          distribution: 'microsoft'
+          java-version: '25'
+
+      - name: Validate wrapper
+        uses: gradle/actions/wrapper-validation@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+        with:
+          cache-read-only: true
+
+      - name: Resolve test environment
+        id: target
+        run: ./gradlew writeProbeTarget --stacktrace
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
@@ -69,23 +95,55 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Restore cached test data
+        run: >
+          mkdir probe &&
+          docker run --rm
+          -v ./probe:/probe
+          -e GAME_VERSION=${{ steps.target.outputs.game_version }}
+          -e CACHE_ENDPOINT -e CACHE_BUCKET -e CACHE_ACCESS_KEY_ID -e CACHE_SECRET_ACCESS_KEY
+          ${{ env.GATHERER_IMG }}
+          cache restore
+
+      - name: Restore redis data
+        if: ${{ hashFiles('probe/dump.rdb') != '' }}
+        run: |
+          docker stop probe_redis
+          docker cp probe/dump.rdb probe_redis:/data/dump.rdb
+          docker start probe_redis
+
       - name: Run tests in a container
         run: >
           docker run --rm
           --network host
           -v ./probe:/probe
           -e REDIS_URL=redis://localhost:6379/0
-          -e TEST_COUNT=${{ env.TEST_COUNT }}
+          -e TEST_COUNT=${{ inputs.test_count }}
           -e FORCE_RETAKE_TESTS=true
           -e CLEANUP_OUTPUT=true
-          -e TOOLCHAIN_VERSION=${{ inputs.tag || github.ref_name }}
+          -e REFRESH_CACHE=${{ inputs.refresh }}
+          -e TOOLCHAIN_VERSION=${{ inputs.tag }}
+          -e GAME_VERSION=${{ steps.target.outputs.game_version }}
+          -e COMPATIBLE_VERSIONS=${{ steps.target.outputs.game_version }}
+          -e NEOFORGE_VERSION=${{ steps.target.outputs.neoforge_version }}
           ${{ env.GATHERER_IMG }}
           run
 
       - name: Backup redis data
         run: |
           docker stop probe_redis
+          rm -f probe/dump.rdb
           docker cp probe_redis:/data/dump.rdb probe/dump.rdb
+
+      - name: Save cached test data
+        run: >
+          docker run --rm
+          -v ./probe:/probe
+          -e GAME_VERSION=${{ steps.target.outputs.game_version }}
+          -e CACHE_ENDPOINT -e CACHE_BUCKET -e CACHE_ACCESS_KEY_ID -e CACHE_SECRET_ACCESS_KEY
+          -e CACHE_RETAIN -e CACHE_COMPRESSION_LEVEL
+          ${{ env.GATHERER_IMG }}
+          cache save
 
       - name: Upload report
         if: ${{ hashFiles('probe/report.md') != '' }}
@@ -99,9 +157,8 @@ jobs:
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
-        if: ${{ inputs.tag != '' || github.ref_type == 'tag' }}
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag }}
           files: probe/results.json
 
       - name: Upload results to Probe
@@ -114,17 +171,3 @@ jobs:
       - name: Redeploy Probe web
         run: |
           curl -d "" -X POST ${{ secrets.PROBE_WEB_DEPLOY_HOOK }}
-
-      - name: Save cached test data
-        uses: tespkg/actions-cache/save@v1
-        with:
-          accessKey: ${{ secrets.S3_ACCESS_KEY }}
-          secretKey: ${{ secrets.S3_SECRET_KEY }}
-          bucket: ${{ secrets.S3_BUCKET_NAME }}
-          use-fallback: false
-          key: ${{ runner.os }}-cache
-          path: |
-            probe/.setup
-            probe/mods
-            probe/candidates.json
-            probe/dump.rdb

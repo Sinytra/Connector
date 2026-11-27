@@ -1,0 +1,17 @@
+name: Deploy wiki
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [26.2.x]
+    paths: ['docs/**']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: sinytra/wiki-deploy-action@v1
+        with:
+          project: connector

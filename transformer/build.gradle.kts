@@ -61,7 +61,10 @@ dependencies {
 
     compileOnly("org.jetbrains:annotations:13.0")
     implementation("com.mojang:logging:1.2.7")
-    implementation("net.neoforged.fancymodloader:loader:13.0.0")
+    implementation("net.neoforged.fancymodloader:loader:13.0.0") {
+        // Conflicts with the patched LWJGL version used by Minecraft
+        exclude(group = "org.lwjgl")
+    }
     implementation("net.fabricmc:sponge-mixin:0.15.2+mixin.0.8.7")
 
     "runnerImplementation"(sourceSets.main.get().output)

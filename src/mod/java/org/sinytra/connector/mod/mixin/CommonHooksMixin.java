@@ -35,7 +35,8 @@ public abstract class CommonHooksMixin {
         });
     }
 
-    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;copy()Lnet/minecraft/world/item/ItemStack;"), cancellable = true)
+    // Must run before NeoForge begins capturing block snapshots, which would never be stopped if we returned afterwards
+    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;", ordinal = 0), cancellable = true)
     private static void appyUseOn(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         ItemStack stack = context.getItemInHand();
         InteractionResult result = ((ItemStackExtensions) (Object) stack).connector_useOn(context);

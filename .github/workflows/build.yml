@@ -21,16 +21,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
 
-      # Not available on any maven repository yet
+      # Remove when these 26.4 artifacts are available on Maven.
       - name: Build 26.4 dependencies
         run: |
           build() {
-            git clone --quiet --branch 26.4.x "https://github.com/Peaks2000/$1.git" "$RUNNER_TEMP/$1"
-            (cd "$RUNNER_TEMP/$1" && ./gradlew "$2" --stacktrace)
+            git clone --quiet --no-checkout "https://github.com/Peaks2000/$1.git" "$RUNNER_TEMP/$1"
+            (cd "$RUNNER_TEMP/$1" && git checkout -B 26.4.x "$2" && ./gradlew "${3:-publishToMavenLocal}" --stacktrace)
           }
-          build ForgifiedFabricLoader publishToMavenLocal
-          build Adapter :core:publishToMavenLocal
-          PUBLISH_RELEASE_TYPE=BETA build Launchpad publishToMavenLocal
+          build ForgifiedFabricLoader cb4a365ab0c2568631432a862604438c13496eea
+          build ForgifiedFabricAPI 06195996303104109db6a2128defaf18d7960be7
+          build Adapter 39e8175c26db2ba18dc642b01d3d1d607bf8a7b5 :core:publishToMavenLocal
+          PUBLISH_RELEASE_TYPE=BETA build Launchpad 58fa24eb7ba52c7c08ca904769ddfc61bf39a063
 
       - name: Build with Gradle
         id: gradle-build

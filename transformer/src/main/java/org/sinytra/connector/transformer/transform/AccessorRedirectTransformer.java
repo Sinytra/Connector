@@ -6,6 +6,7 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.sinytra.adapter.api.MethodPatch;
 import org.sinytra.adapter.api.PatchResult;
+import org.sinytra.adapter.model.constant.MixinAnnotations;
 import org.sinytra.connector.transformer.patch.AccessorToInvokerTransformer;
 import org.sinytra.connector.transformer.patch.ClassNodeTransformer;
 
@@ -23,6 +24,8 @@ public class AccessorRedirectTransformer implements ClassNodeTransformer.ClassPr
         this.patches = FieldToMethodTransformer.REPLACEMENTS.entrySet().stream()
             .flatMap(entry -> entry.getValue().values().stream()
                 .map(s -> MethodPatch.builder()
+                    // Must not match injectors, as that would prevent them from being adapted
+                    .targetMixinType(MixinAnnotations.ACCESSOR)
                     .targetClass(entry.getKey().replace('.', '/'))
                     .targetField(s)
                     .transform(new AccessorToInvokerTransformer(s))

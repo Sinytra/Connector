@@ -7,7 +7,7 @@ launchpad = "1.10.2+26.4"
 auto-renaming-tool = "2.0.23"
 classtweaker = "0.3.0"
 forgified-fabric-loader = "2.5.93+0.20.1+26.4"
-forgified-fabric-api = "0.161.0+26.2+4.0.0"
+forgified-fabric-api = "0.170.1+26.4+4.1.0"
 
 moddev = "2.0.148"
 shadow = "9.6.1"

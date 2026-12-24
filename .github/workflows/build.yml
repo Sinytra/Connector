@@ -29,9 +29,9 @@ jobs:
             (cd "$RUNNER_TEMP/$1" && git checkout -B 26.4.x "$2" && ./gradlew "${3:-publishToMavenLocal}" --stacktrace)
           }
           build ForgifiedFabricLoader cb4a365ab0c2568631432a862604438c13496eea
-          build ForgifiedFabricAPI a09d1814d300942d4a60b2c09ffe24419aafb136
+          build ForgifiedFabricAPI cf6c4a124c582c7b931835edbaa5de0be3bd34d3
           build Adapter 39e8175c26db2ba18dc642b01d3d1d607bf8a7b5 :core:publishToMavenLocal
-          PUBLISH_RELEASE_TYPE=BETA build Launchpad c8ae68145e42da1a8c5eade44791cbd47da94928
+          PUBLISH_RELEASE_TYPE=BETA build Launchpad f713093f64ac7ecea7c53ae16c0b130a52be371f
 
       - name: Build with Gradle
         id: gradle-build

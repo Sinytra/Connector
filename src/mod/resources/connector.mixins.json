@@ -9,7 +9,7 @@
     "item.ItemStackMixin",
     "network.BundlerInfoMixin",
     "network.StreamCodecMixin",
-    "registries.DataPackRegistriesHooksAccessor",
+    "registries.DatapackRegistryGroupAccessor",
     "registries.EntityDataSerializersMixin",
     "registries.MappedRegistryAccessor",
     "registries.NetworkRegistryMixin",

@@ -53,7 +53,22 @@ We have an official [Discord community](https://discord.sinytra.org) for Connect
 
 ## 📋 Usage Guide
 
-To install Connector and its dependencies, follow the standard installation steps:
+For **Minecraft 26.4 and 26.4.1**, use the matching NeoForge build and the three jars from the
+`26.4.x` branches. The versions below are development builds. The release links in the general
+instructions may still point to older Minecraft versions.
+
+| Project | Jar to install |
+| --- | --- |
+| Connector | `connector-3.2.0-beta.1+26.4*-full.jar` |
+| Launchpad | `launchpad-1.10.2+26.4*-full.jar` |
+| Forgified Fabric API | `forgified-fabric-api-0.170.1+26.4+4.1.0.jar` |
+
+For a local build, use JDK 25 and follow the dependency order in the [build workflow](.github/workflows/build.yml).
+Set `GITHUB_RUN_NUMBER=1` when running Forgified Fabric API's `publishToMavenLocal` task so the published
+version matches Connector's dependency. Set `PUBLISH_RELEASE_TYPE=BETA` when building Launchpad.
+The loader and Adapter are bundled, so only the three jars above go in the mods folder.
+
+For released versions, follow the standard installation steps:
 
 1. Install [**NeoForge**](https://neoforged.net). We recommend using the latest stable version.
 
@@ -94,6 +109,7 @@ versions will not receive further updates from us maintainers, pull requests for
 
 | Minecraft version | Channel      | Status                        |
 |-------------------|--------------|-------------------------------|
+| 26.4, 26.4.1      | 🧪 Beta      | Requires 26.4 branch builds   |
 | 26.2.x            | 🟢 Supported | All new features and bugfixes |
 | 26.1.x            | 🟢 Supported | All new features and bugfixes |
 | 1.21.1            | 🟡️ LTS       | Some bugfixes                 |
@@ -101,6 +117,7 @@ versions will not receive further updates from us maintainers, pull requests for
 
 Channels:
 
+- 🧪 **Beta**: usable, but not all dependencies are released yet
 - 🟢 **Supported**: latest fixes and compatibility improvements
 - 🟡️ **LTS**: critical bugfixes only. The latest compatibility fixes might not be available.
 - 🔴 **EOL**: unsupported

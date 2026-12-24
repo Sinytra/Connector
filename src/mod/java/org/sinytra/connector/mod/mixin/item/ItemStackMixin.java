@@ -11,18 +11,19 @@ import org.sinytra.connector.mod.compat.ItemStackExtensions;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+
+import java.util.function.Function;
 
 @Mixin(value = ItemStack.class, priority = 500)
 public abstract class ItemStackMixin implements ItemStackExtensions {
 
-    @Inject(method = "lambda$useOn$0", at = @At("HEAD"), cancellable = true)
-    private void appyUseOn(UseOnContext pContext, UseOnContext c, CallbackInfoReturnable<InteractionResult> cir) {
-        InteractionResult result = connector_useOn(c);
-        if (result != null) {
-            cir.setReturnValue(result);
-        }
+    @ModifyArg(method = "useOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;onItemUse(Lnet/minecraft/world/item/context/UseOnContext;Ljava/util/function/Function;)Lnet/minecraft/world/InteractionResult;"))
+    private Function<UseOnContext, InteractionResult> applyUseOn(Function<UseOnContext, InteractionResult> callback) {
+        return c -> {
+            InteractionResult result = connector_useOn(c);
+            return result != null ? result : callback.apply(c);
+        };
     }
 
     @Unique

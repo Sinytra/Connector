@@ -13,6 +13,7 @@ plugins {
 
 val versionConnector = project.property("versionConnector") as String
 val versionMc = libs.versions.minecraft.get()
+val compatibleVersions = listOf(versionMc, "26.4.1")
 
 val curseForgeId = project.property("curseForgeId") as String
 val modrinthId = project.property("modrinthId") as String
@@ -247,7 +248,7 @@ publishMods {
     curseforge {
         accessToken = providers.environmentVariable("CURSEFORGE_TOKEN")
         projectId = curseForgeId
-        minecraftVersions.add(versionMc)
+        minecraftVersions.addAll(compatibleVersions)
         client = true
         server = true
         requires {
@@ -263,7 +264,7 @@ publishMods {
     modrinth {
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
         projectId = modrinthId
-        minecraftVersions.add(versionMc)
+        minecraftVersions.addAll(compatibleVersions)
         requires {
             id = forgifiedFabricApiModrinth
         }

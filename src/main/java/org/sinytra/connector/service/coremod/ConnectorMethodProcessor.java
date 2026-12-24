@@ -29,20 +29,6 @@ public class ConnectorMethodProcessor extends SimpleMethodProcessor {
         ImmutableMap.Builder<Target, Consumer<MethodNode>> builder = new Builder<>();
 
         builder.put(
-            new Target("net.minecraft.client.gui.screens.inventory.EffectsInInventory", "extractRenderState", "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V"),
-            input -> {
-                MethodInsnNode insn = findFirstMethodCall(input, Opcodes.INVOKEINTERFACE, "java/util/stream/Stream", "collect", "(Ljava/util/stream/Collector;)Ljava/lang/Object;");
-                if (insn != null && insn.getNext() instanceof TypeInsnNode typeInsn) {
-                    input.instructions.insert(typeInsn, listOf(
-                        new MethodInsnNode(Opcodes.INVOKESTATIC, "com/google/common/collect/Ordering", "natural", "()Lcom/google/common/collect/Ordering;"),
-                        new InsnNode(Opcodes.SWAP),
-                        new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "com/google/common/collect/Ordering", "sortedCopy", "(Ljava/lang/Iterable;)Ljava/util/List;")
-                    ));
-                }
-            }
-        );
-
-        builder.put(
             new Target("net.minecraft.world.entity.LivingEntity", "forceAddEffect", "(Lnet/minecraft/world/effect/MobEffectInstance;Lnet/minecraft/world/entity/Entity;)V"),
             input -> {
                 LocalVariableLookup lvt = new LocalVariableLookup(input);
@@ -119,16 +105,5 @@ public class ConnectorMethodProcessor extends SimpleMethodProcessor {
         for (AbstractInsnNode node : nodes)
             list.add(node);
         return list;
-    }
-
-    private static MethodInsnNode findFirstMethodCall(MethodNode method, int opcode, String owner, String name, String descriptor) {
-        for (AbstractInsnNode insn : method.instructions) {
-            if (insn instanceof MethodInsnNode minsn && insn.getOpcode() == opcode) {
-                if (minsn.owner.equals(owner) && minsn.name.equals(name) && minsn.desc.equals(descriptor)) {
-                    return minsn;
-                }
-            }   
-        }
-        return null;
     }
 }

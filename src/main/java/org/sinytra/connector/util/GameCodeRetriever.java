@@ -19,8 +19,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Objects;
 
 public class GameCodeRetriever {
@@ -56,6 +59,25 @@ public class GameCodeRetriever {
         LOGGER.debug("Fetching clean game code archive");
         Files.createDirectories(destination.getParent());
         fetchRemoteFile(sideDownloadUrl, destination);
+        unpackBundledJar(destination);
+    }
+
+    /**
+     * The dedicated server is distributed as a bundler, which contains the actual game jar as a nested file.
+     */
+    private static void unpackBundledJar(Path path) throws IOException {
+        Path unpacked = path.resolveSibling(path.getFileName() + ".unpacked");
+        try (FileSystem fs = FileSystems.newFileSystem(path)) {
+            Path versionsList = fs.getPath("META-INF/versions.list");
+            if (!Files.exists(versionsList)) {
+                return;
+            }
+            // Format: <hash> \t <version> \t <path>
+            String nestedPath = Files.readAllLines(versionsList).getFirst().split("\t")[2];
+            LOGGER.debug("Unpacking bundled game jar {}", nestedPath);
+            Files.copy(fs.getPath("META-INF/versions", nestedPath), unpacked, StandardCopyOption.REPLACE_EXISTING);
+        }
+        Files.move(unpacked, path, StandardCopyOption.REPLACE_EXISTING);
     }
 
     @Nullable

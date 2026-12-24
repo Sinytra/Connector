@@ -3,17 +3,17 @@ package org.sinytra.connector.transformer.transform;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Type;
-import org.sinytra.adapter.api.PatchEnvironment;
+import org.sinytra.adapter.api.ClassLookup;
 
 import java.lang.reflect.Modifier;
 import java.util.*;
 
 public class InheritingClassWriter extends ClassWriter {
-    private final PatchEnvironment environment;
+    private final ClassLookup classLookup;
 
-    public InheritingClassWriter(int flags, PatchEnvironment environment) {
+    public InheritingClassWriter(int flags, ClassLookup classLookup) {
         super(flags);
-        this.environment = environment;
+        this.classLookup = classLookup;
     }
 
     // This method is a relative reimplementation of the super method that relies on reading transformable classes without loading them through the class provider
@@ -55,7 +55,7 @@ public class InheritingClassWriter extends ClassWriter {
     }
 
     private ClassInfo getClassInfo(String className) {
-        var asmNode = this.environment.cleanClassLookup().getClass(className);
+        var asmNode = this.classLookup.getClass(className);
         if (asmNode.isPresent()) {
             var node = asmNode.get();
             return new ClassInfo(Modifier.isInterface(node.access), node.superName, Objects.requireNonNullElse(node.interfaces, List.of()));

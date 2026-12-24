@@ -94,6 +94,7 @@ versions will not receive further updates from us maintainers, pull requests for
 
 | Minecraft version | Channel      | Status                        |
 |-------------------|--------------|-------------------------------|
+| 26.4.x            | 🧪 Beta      | Port in progress              |
 | 26.2.x            | 🟢 Supported | All new features and bugfixes |
 | 26.1.x            | 🟢 Supported | All new features and bugfixes |
 | 1.21.1            | 🟡️ LTS       | Some bugfixes                 |
@@ -101,6 +102,7 @@ versions will not receive further updates from us maintainers, pull requests for
 
 Channels:
 
+- 🧪 **Beta**: usable, but not all dependencies are released yet
 - 🟢 **Supported**: latest fixes and compatibility improvements
 - 🟡️ **LTS**: critical bugfixes only. The latest compatibility fixes might not be available.
 - 🔴 **EOL**: unsupported

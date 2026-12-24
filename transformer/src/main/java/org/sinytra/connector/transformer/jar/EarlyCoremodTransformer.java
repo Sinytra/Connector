@@ -14,6 +14,8 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
+import org.sinytra.adapter.api.ClassLookup;
+import org.sinytra.connector.transformer.transform.InheritingClassWriter;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -33,6 +35,7 @@ public class EarlyCoremodTransformer implements ClassProvider {
 
     private final ClassProvider provider;
     private final ClassProcessorSet processors;
+    private final ClassLookup hierarchyLookup;
 
     public static EarlyCoremodTransformer create(ClassProvider classProvider, IModFile library) {
         ClassLoader parent = FMLLoader.getCurrentOrNull() != null
@@ -53,6 +56,7 @@ public class EarlyCoremodTransformer implements ClassProvider {
     public EarlyCoremodTransformer(ClassProvider provider, ClassProcessorSet processors) {
         this.provider = provider;
         this.processors = processors;
+        this.hierarchyLookup = new SimpleClassLookup(provider);
     }
 
     @Override
@@ -124,14 +128,13 @@ public class EarlyCoremodTransformer implements ClassProvider {
         return cw.toByteArray();
     }
 
-    private static ClassWriter createClassWriter(ClassProcessor.ComputeFlags flags) {
+    private ClassWriter createClassWriter(ClassProcessor.ComputeFlags flags) {
         int writerFlag = switch (flags) {
             case COMPUTE_MAXS -> ClassWriter.COMPUTE_MAXS;
             case COMPUTE_FRAMES -> ClassWriter.COMPUTE_FRAMES;
             default -> 0;
         };
 
-        // TODO Parents context
-        return new ClassWriter(writerFlag);
+        return new InheritingClassWriter(writerFlag, this.hierarchyLookup);
     }
 }

@@ -179,7 +179,7 @@ public class MixinPatchTransformer implements Transformer {
         // TODO if a mixin method is extracted, roll back the status from compute frames to apply,
         // Alternatively, change the order of patches so that extractmixin comes first
         if (patchResult != PatchResult.PASS) {
-            ClassWriter writer = new InheritingClassWriter(ClassWriter.COMPUTE_MAXS | (patchResult == PatchResult.COMPUTE_FRAMES ? ClassWriter.COMPUTE_FRAMES : 0), this.environment);
+            ClassWriter writer = new InheritingClassWriter(ClassWriter.COMPUTE_MAXS | (patchResult == PatchResult.COMPUTE_FRAMES ? ClassWriter.COMPUTE_FRAMES : 0), this.environment.cleanClassLookup());
             node.accept(writer);
             return ClassEntry.create(entry.getName(), entry.getTime(), writer.toByteArray());
         }

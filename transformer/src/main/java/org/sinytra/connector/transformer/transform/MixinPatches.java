@@ -3,6 +3,7 @@ package org.sinytra.connector.transformer.transform;
 import org.sinytra.adapter.api.MethodPatch;
 
 import java.util.List;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -15,6 +16,8 @@ public class MixinPatches {
                 .targetInjectionPoint("INVOKE", "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;")
                 .modifyTarget("connector_useOn")
                 .replaceInjectionPoint("RETURN", null)
+                // The target is added by a mixin and unknown to Adapter, which is why its parameters must be specified
+                .modifyParams(UnaryOperator.identity())
                 .build(),
             MethodPatch.builder()
                 .targetClass("net/minecraft/client/Minecraft")
@@ -26,7 +29,7 @@ public class MixinPatches {
                 .targetClass("net/minecraft/server/Main")
                 .targetMethod("main([Ljava/lang/String;)V")
                 .targetInjectionPoint("Lnet/fabricmc/loader/impl/game/minecraft/Hooks;startServer(Ljava/io/File;Ljava/lang/Object;)V")
-                .modifyInjectionPoint("Lnet/neoforged/neoforge/server/loading/ServerModLoader;load()V")
+                .modifyInjectionPoint("Lnet/neoforged/neoforge/server/loading/ServerModLoader;load(Z)V")
                 .build()
         );
     }

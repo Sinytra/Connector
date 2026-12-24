@@ -1,7 +1,6 @@
 package org.sinytra.connector.mod.mixin.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BeaconBeamBlock;
@@ -20,8 +19,8 @@ public interface IBlockExtensionMixin {
         // This mixin adds both an injection target with swapped block pos parameters (to match the vanilla local order)
         // and a safe cast around the LevelReader as the Neo extension downgrades the type from Level
         if (this instanceof BeaconBeamBlock bb && levelReader instanceof Level level) {
-            var oldColor = bb.getColor().getTextureDiffuseColor();
-            var newColor = connector_getTextureDiffuseColor(bb.getColor(), level, beaconPos, pos);
+            int oldColor = bb.getColor();
+            int newColor = connector_getColor(bb, level, beaconPos, pos);
             // For compatibility, we only override the color if any retargeted mixin changed it
             if (oldColor != newColor) {
                 cir.setReturnValue(newColor);
@@ -30,7 +29,7 @@ public interface IBlockExtensionMixin {
     }
 
     // Called from Mixin patch
-    private int connector_getTextureDiffuseColor(DyeColor color, Level level, BlockPos beaconPos, BlockPos blockPos) {
-        return color.getTextureDiffuseColor();
+    private int connector_getColor(BeaconBeamBlock block, Level level, BlockPos beaconPos, BlockPos blockPos) {
+        return block.getColor();
     }
 }

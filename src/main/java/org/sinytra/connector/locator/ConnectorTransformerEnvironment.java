@@ -7,7 +7,6 @@ import net.fabricmc.loader.impl.metadata.LoaderModMetadata;
 import net.neoforged.art.api.ClassProvider;
 import net.neoforged.fml.ModLoadingException;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.fml.loading.mixin.FMLMixinClassProcessor;
 import net.neoforged.fml.loading.mixin.FMLMixinService;
 import net.neoforged.fml.loading.progress.ProgressMeter;
 import net.neoforged.fml.loading.progress.StartupNotificationManager;
@@ -54,7 +53,7 @@ public class ConnectorTransformerEnvironment implements TransformerEnvironment {
         try {
             Class<?> bytecodeProviderClass = Class.forName("net.neoforged.fml.loading.mixin.FMLClassBytecodeProvider");
             MethodHandles.Lookup provLookup = MethodHandles.privateLookupIn(bytecodeProviderClass, MethodHandles.lookup());
-            BYTECODE_PROVIDER_CTR = provLookup.findConstructor(bytecodeProviderClass, MethodType.methodType(void.class, BytecodeProvider.class, FMLMixinClassProcessor.class));
+            BYTECODE_PROVIDER_CTR = provLookup.findConstructor(bytecodeProviderClass, MethodType.methodType(void.class, BytecodeProvider.class, FMLMixinService.class));
         } catch (Exception e) {
             throw new RuntimeException("Error reflecting into FMLClassBytecodeProvider", e);
         }
@@ -119,9 +118,8 @@ public class ConnectorTransformerEnvironment implements TransformerEnvironment {
 
             IClassBytecodeProvider newProvider;
             if (loader != null) {
-                FMLMixinClassProcessor processor = new FMLMixinClassProcessor(service);
                 BytecodeProvider bytecodeProvider = loader::getByteCode;
-                newProvider = (IClassBytecodeProvider) BYTECODE_PROVIDER_CTR.invoke(bytecodeProvider, processor);
+                newProvider = (IClassBytecodeProvider) BYTECODE_PROVIDER_CTR.invoke(bytecodeProvider, service);
             } else {
                 newProvider = null;
             }

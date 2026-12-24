@@ -25,13 +25,20 @@ public class FieldToMethodTransformer implements ClassNodeTransformer.ClassProce
         // Extracted from net.neoforged.neoforge.coremods.NeoForgeCoreMod
         .put("net/minecraft/world/level/biome/Biome", Map.of(
             "climateSettings", "getModifiedClimateSettings",
-            "specialEffects", "getModifiedSpecialEffects"
+            "specialEffects", "getModifiedSpecialEffects",
+            "attributes", "getModifiedEnvironmentAttributes"
         ))
         .put("net/minecraft/world/level/levelgen/structure/Structure", Map.of(
             "settings", "getModifiedStructureSettings"
         ))
         .put("net/minecraft/world/level/block/FlowerPotBlock", Map.of(
             "potted", "getPotted"
+        ))
+        .put("net/minecraft/world/entity/Entity", Map.of(
+            "type", "getType"
+        ))
+        .put("net/minecraft/world/level/block/entity/BlockEntity", Map.of(
+            "type", "getType"
         ))
         .buildOrThrow();
 

@@ -70,12 +70,8 @@ public class ConnectorClassProcessor extends SimpleClassProcessor {
                 method.visitInsn(Opcodes.ICONST_0);
                 // searchBarWidth
                 method.visitLdcInsn(89);
-                // tabsImage
-                method.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/world/item/CreativeModeTab$Builder", "CREATIVE_INVENTORY_TABS_IMAGE", "Lnet/minecraft/resources/Identifier;"); // tabsImage
                 // labelColor
-                method.visitLdcInsn(4210752);
-                // slotColor
-                method.visitLdcInsn(-2130706433);
+                method.visitLdcInsn(-12566464);
                 // tabsBefore
                 method.visitTypeInsn(Opcodes.NEW, "java/util/ArrayList");
                 method.visitInsn(Opcodes.DUP);
@@ -85,7 +81,7 @@ public class ConnectorClassProcessor extends SimpleClassProcessor {
                 method.visitInsn(Opcodes.DUP);
                 method.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/util/ArrayList", "<init>", "()V", false);
                 // invoke ctr
-                method.visitMethodInsn(Opcodes.INVOKESPECIAL, "net/minecraft/world/item/CreativeModeTab", "<init>", "(Lnet/minecraft/world/item/CreativeModeTab$Row;ILnet/minecraft/world/item/CreativeModeTab$Type;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;Lnet/minecraft/resources/Identifier;ZILnet/minecraft/resources/Identifier;IILjava/util/List;Ljava/util/List;)V", false);
+                method.visitMethodInsn(Opcodes.INVOKESPECIAL, "net/minecraft/world/item/CreativeModeTab", "<init>", "(Lnet/minecraft/world/item/CreativeModeTab$Row;ILnet/minecraft/world/item/CreativeModeTab$Type;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;Lnet/minecraft/resources/Identifier;ZIILjava/util/List;Ljava/util/List;)V", false);
                 method.visitInsn(Opcodes.RETURN);
                 method.visitEnd();
 

@@ -8,13 +8,19 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.sinytra.adapter.env.ctx.PatchResult;
 import org.sinytra.adapter.env.util.MixinAnnotations;
+import org.sinytra.adapter.patch.config.key.MixinKeys;
 import org.sinytra.adapter.transform.patch.MethodPatch;
+import org.sinytra.adapter.transform.patch.MethodPatchImpl;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class MixinPatches {
+    private static final String CLIENT_HOOKS_DRAW_SCREEN = "Lnet/neoforged/neoforge/client/ClientHooks;drawScreen(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;IIF)V";
+    private static final Type[] CLIENT_HOOKS_DRAW_SCREEN_ARGS = Type.getArgumentTypes("(Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+
     public static List<MethodPatch> getPriorityPatches() {
         return List.of(
             MethodPatch.builder()
@@ -128,6 +134,8 @@ public class MixinPatches {
                 .disable()
                 .build(),
             // ======= Rendering patches 
+            // NeoForge wraps Screen#renderWithTooltip in ClientHooks#drawScreen while also changing getRealtimeDeltaTicks to getGameTimeDeltaTicks
+            buildScreenDrawPatch(),
             MethodPatch.builder()
                 .targetClass("net/minecraft/client/renderer/ShaderInstance", "net/minecraft/client/renderer/EffectInstance")
                 .targetMethod("<init>", "getOrCreate")
@@ -221,5 +229,61 @@ public class MixinPatches {
             .flatMap(p -> p instanceof List<?> lst ? lst.stream() : Stream.of(p))
             .map(o -> (MethodPatch) o)
             .collect(Collectors.toList()); // Mutable list
+    }
+
+    private static MethodPatch buildScreenDrawPatch() {
+        MethodPatch base = MethodPatch.builder()
+            .targetClass("net/minecraft/client/renderer/GameRenderer")
+            .targetMethod("render")
+            .targetInjectionPoint("INVOKE", "Lnet/minecraft/client/gui/screens/Screen;renderWithTooltip(Lnet/minecraft/client/gui/GuiGraphics;IIF)V")
+            .modifyInjectionPoint(CLIENT_HOOKS_DRAW_SCREEN)
+            .build();
+        return new MethodPatchImpl(
+            base.matcher(),
+            base.configuration(),
+            base.configCompleter().andThen((clean, dirty) -> {
+                if (MixinAnnotations.MODIFY_ARG.equals(clean.getMixinType())) {
+                    Optional<Integer> indexOpt = clean.getProperty(MixinKeys.INDEX);
+                    if (indexOpt.isPresent()) {
+                        int index = indexOpt.get();
+                        if (index >= 0 && index + 1 < CLIENT_HOOKS_DRAW_SCREEN_ARGS.length) {
+                            dirty.setProperty(MixinKeys.INDEX, index + 1);
+                        } else if (index < 0) {
+                            // Explicit default sentinel (-1); resolve unique arg index so ModifyArgMixin#postProcess does not index with -1
+                            int resolvedIndex = findUniqueArgIndex(CLIENT_HOOKS_DRAW_SCREEN_ARGS, clean.getReturnType());
+                            if (resolvedIndex >= 0) {
+                                dirty.setProperty(MixinKeys.INDEX, resolvedIndex);
+                            } else {
+                                dirty.setParameters(clean.getParameters().copy());
+                                dirty.setReturnType(clean.getReturnType());
+                            }
+                        }
+                    } else {
+                        // ModifyArgMixin#postProcess only resolves parameter types automatically for single-arg targets or explicit indices
+                        dirty.setParameters(clean.getParameters().copy());
+                        dirty.setReturnType(clean.getReturnType());
+                    }
+                } else if (MixinAnnotations.MODIFY_VAR.equals(clean.getMixinType())) {
+                    // ModifyVariableMixin#postProcess does not inherit index/ordinal/argsOnly, so PropertyProcessor would otherwise strip them
+                    clean.getProperty(MixinKeys.INDEX).ifPresent(v -> dirty.setProperty(MixinKeys.INDEX, v));
+                    clean.getProperty(MixinKeys.ORDINAL).ifPresent(v -> dirty.setProperty(MixinKeys.ORDINAL, v));
+                    clean.getProperty(MixinKeys.ARGS_ONLY).ifPresent(v -> dirty.setProperty(MixinKeys.ARGS_ONLY, v));
+                }
+            }),
+            base.transforms()
+        );
+    }
+
+    private static int findUniqueArgIndex(Type[] args, Type target) {
+        int found = -1;
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].equals(target)) {
+                if (found != -1) {
+                    return -1;
+                }
+                found = i;
+            }
+        }
+        return found;
     }
 }
